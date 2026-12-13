@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honda-store-pwa-v10-red-theme';
+const CACHE_NAME = 'honda-store-pwa-v12-hover-zoom';
 const APP_SHELL = [
   './',
   './manifest.json',

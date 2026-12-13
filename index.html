@@ -691,7 +691,65 @@ header, main, footer, section {
 
   
 .accent-indigo-600 { accent-color: #D90429; }
-</style>
+
+/* ==================== CLEAN HOVER ZOOM & PAN VIEWER (v12) ==================== */
+.max-w-4xl { max-width: 56rem; }
+.max-h-\[92vh\] { max-height: 92vh; }
+@media (min-width: 768px) {
+  .md\:col-span-6 { grid-column: span 6 / span 6; }
+}
+.zoom-stage {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f8fafc 70%, #f1f5f9 100%);
+  cursor: zoom-in;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zoom-stage.is-zooming {
+  cursor: crosshair;
+}
+.zoom-main-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1.25rem;
+  pointer-events: none;
+  transform: scale(1);
+  transform-origin: 50% 50%;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, transform-origin;
+}
+.zoom-stage.is-zooming .zoom-main-img {
+  transition: transform 0.14s ease-out;
+}
+.viewer-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 0.75rem;
+  border: 2px solid #e2e8f0;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
+}
+.viewer-thumb:hover {
+  border-color: #FDA4AF;
+  transform: translateY(-1px);
+}
+.viewer-thumb.active {
+  border-color: #D90429;
+  box-shadow: 0 0 0 2px rgba(217, 4, 41, 0.18);
+}
+
+  </style>
 </head>
 <body id="appBody" class="bg-[#F8FAFC] text-[#0F172A] font-ar antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-700">
 
@@ -1297,8 +1355,8 @@ header, main, footer, section {
   </aside>
 
   <!-- ==================== MODAL 1: PRODUCT DETAILS ==================== -->
-  <div id="productDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-    <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+  <div id="productDetailModal" onclick="if(event.target===this) closeProductDetail();" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 my-auto">
       <div id="productDetailContent"></div>
     </div>
   </div>
@@ -1472,6 +1530,23 @@ header, main, footer, section {
           <div class="text-xs text-slate-500">
             <span id="livePreviewTitle" class="font-bold text-slate-700 block">معاينة الصورة المباشرة</span>
             <span id="livePreviewSub">الصق رابط أي صورة من الإنترنت لمعاينتها قبل الحفظ.</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">صور إضافية لزوايا المنتج 360° (اختياري — رابط في كل سطر)</label>
+            <textarea id="prodGalleryUrls" rows="2" dir="ltr" placeholder="https://.../side.jpg&#10;https://.../back.jpg" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الأبعاد (اختياري)</label>
+              <input id="prodDimensions" type="text" placeholder="مثال: 156 × 101 × 62 مم" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الوزن (اختياري)</label>
+              <input id="prodWeight" type="text" placeholder="مثال: 212 جم" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500" />
+            </div>
           </div>
         </div>
 
@@ -2311,6 +2386,8 @@ header, main, footer, section {
     const NEW_GAMING_PRODUCTS = [
       {
         id: 'prod-ovleng-gt64m',
+        dimensions: '195 × 175 × 90 مم',
+        weight: '285 جم',
         nameEn: 'OVLENG GT-64M Wired Gaming Headset',
         nameAr: 'سماعة ألعاب سلكية OVLENG GT-64M',
         category: 'Gaming',
@@ -2327,6 +2404,8 @@ header, main, footer, section {
       },
       {
         id: 'prod-zero-twin-gamepad',
+        dimensions: '155 × 95 × 58 مم',
+        weight: '190 جم',
         nameEn: 'Zero Dual Wired USB Gaming Controllers',
         nameAr: 'ذراع تحكم ألعاب مزدوج سلكي Zero (قطعتين)',
         category: 'Gaming',
@@ -2341,6 +2420,8 @@ header, main, footer, section {
       },
       {
         id: 'prod-gamesir-tegenaria-lite',
+        dimensions: '156 × 101 × 62 مم',
+        weight: '212 جم',
         nameEn: 'GameSir Tegenaria Lite Wired Controller',
         nameAr: 'ذراع تحكم سلكي GameSir Tegenaria Lite للكمبيوتر',
         category: 'Gaming',
@@ -3057,7 +3138,10 @@ header, main, footer, section {
         rating: Number(raw.rating) || 4.8,
         descAr: String(raw.descAr || raw.descEn || ''),
         descEn: String(raw.descEn || raw.descAr || ''),
-        imageUrl: String(raw.imageUrl || '')
+        imageUrl: String(raw.imageUrl || ''),
+        gallery: Array.isArray(raw.gallery) ? raw.gallery.filter(Boolean) : [],
+        dimensions: raw.dimensions ? String(raw.dimensions) : '',
+        weight: raw.weight ? String(raw.weight) : ''
       };
     }
 
@@ -3834,32 +3918,148 @@ header, main, footer, section {
     // =========================================================================
     let modalQty = 1;
 
+    let viewerState = {
+      images: [],
+      currentIndex: 0,
+      touchZoomed: false
+    };
+
+    function getProductGalleryImages(product) {
+      const list = [];
+      if (product && product.imageUrl && product.imageUrl.trim()) {
+        list.push(product.imageUrl.trim());
+      }
+      if (product && Array.isArray(product.gallery)) {
+        product.gallery.forEach(u => {
+          const clean = String(u || '').trim();
+          if (clean && !list.includes(clean)) list.push(clean);
+        });
+      }
+      return list;
+    }
+
+    function selectViewerImage(index) {
+      if (!viewerState.images.length) return;
+      viewerState.currentIndex = (index + viewerState.images.length) % viewerState.images.length;
+      const img = document.getElementById('viewerMainImg');
+      if (img) {
+        img.src = viewerState.images[viewerState.currentIndex];
+        img.style.transformOrigin = '50% 50%';
+        img.style.transform = 'scale(1)';
+      }
+      const stage = document.getElementById('viewerStage');
+      if (stage) stage.classList.remove('is-zooming');
+      viewerState.touchZoomed = false;
+      document.querySelectorAll('.viewer-thumb-img').forEach((el, idx) => {
+        el.classList.toggle('active', idx === viewerState.currentIndex);
+      });
+    }
+
+    function bindHoverZoomViewer() {
+      const stage = document.getElementById('viewerStage');
+      const img = document.getElementById('viewerMainImg');
+      if (!stage || !img) return;
+
+      const ZOOM_SCALE = 2.25;
+
+      const applyZoomAt = (clientX, clientY) => {
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+        stage.classList.add('is-zooming');
+        img.style.transformOrigin = `${xPct.toFixed(2)}% ${yPct.toFixed(2)}%`;
+        img.style.transform = `scale(${ZOOM_SCALE})`;
+      };
+
+      const resetZoom = () => {
+        stage.classList.remove('is-zooming');
+        img.style.transform = 'scale(1)';
+        img.style.transformOrigin = '50% 50%';
+      };
+
+      // Desktop: instant zoom & pan on mouse move
+      stage.addEventListener('mousemove', (e) => {
+        applyZoomAt(e.clientX, e.clientY);
+      });
+
+      stage.addEventListener('mouseleave', () => {
+        resetZoom();
+      });
+
+      // Mobile / Touch: tap to toggle zoom, drag to pan across details
+      stage.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        const touch = e.touches[0];
+        if (viewerState.touchZoomed) {
+          viewerState.touchZoomed = false;
+          resetZoom();
+        } else {
+          viewerState.touchZoomed = true;
+          applyZoomAt(touch.clientX, touch.clientY);
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (!viewerState.touchZoomed || !e.touches || !e.touches.length) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        applyZoomAt(touch.clientX, touch.clientY);
+      }, { passive: false });
+    }
+
     function openProductDetail(productId) {
       const product = state.products.find(p => p.id === productId);
       if (!product) return;
 
       const dict = t();
+      const isAr = state.lang === 'ar';
       modalQty = 1;
       const outOfStock = product.stock <= 0;
       const pName = getProductName(product);
       const pDesc = getProductDesc(product);
-      const pCat = dict.categories[product.category] || product.category;
       const specs = getProductSpecs(product);
       const hasDiscount = product.originalPrice && Number(product.originalPrice) > Number(product.price);
       const pct = hasDiscount ? computeDiscountPercent(product.originalPrice, product.price) : 0;
       const badgeText = product.discountBadge || (pct > 0 ? `-${pct}%` : '');
 
+      const galleryImages = getProductGalleryImages(product);
+      viewerState = {
+        images: galleryImages,
+        currentIndex: 0,
+        touchZoomed: false
+      };
+
+      const mainSrc = galleryImages[0] || '';
+
+      const thumbsHTML = galleryImages.length > 1
+        ? `
+          <div class="p-3 bg-white border-t border-slate-200/80 flex items-center justify-center gap-2 overflow-x-auto">
+            ${galleryImages.map((url, idx) => `
+              <button type="button" onclick="selectViewerImage(${idx})" class="viewer-thumb viewer-thumb-img ${idx === 0 ? 'active' : ''}">
+                <img src="${escapeHTML(url)}" alt="${escapeHTML(pName)}" class="w-full h-full object-contain p-1" />
+              </button>
+            `).join('')}
+          </div>
+        `
+        : '';
+
       const container = document.getElementById('productDetailContent');
       container.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-12">
-          <div class="md:col-span-5 bg-slate-100 relative min-h-[240px] md:min-h-full overflow-hidden border-b md:border-b-0 md:border-e border-slate-200/80">
-            <span class="absolute top-4 start-4 z-10 px-3 py-1 rounded-full bg-white/90 backdrop-blur-xs text-indigo-700 text-xs font-bold shadow-xs">
-              ${escapeHTML(pCat)}
-            </span>
-            ${renderProductImage(product, 'w-full h-full object-cover', 'w-20 h-20')}
+          <!-- Clean Hover Zoom & Pan Image Stage (Zero Overlay Text) -->
+          <div class="md:col-span-6 bg-slate-50 flex flex-col border-b md:border-b-0 md:border-e border-slate-200/80">
+            <div id="viewerStage" class="zoom-stage flex-1 min-h-[300px] sm:min-h-[360px] md:min-h-[420px] w-full">
+              ${mainSrc
+                ? `<img id="viewerMainImg" src="${escapeHTML(mainSrc)}" alt="${escapeHTML(pName)}" class="zoom-main-img" />`
+                : `<div class="w-full h-full flex items-center justify-center">${getFallbackSVG('w-20 h-20')}</div>`
+              }
+            </div>
+            ${thumbsHTML}
           </div>
 
-          <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+          <!-- Product Info Column -->
+          <div class="md:col-span-6 p-6 sm:p-7 flex flex-col justify-between space-y-5">
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-3">
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">${escapeHTML(pName)}</h2>
@@ -3933,6 +4133,7 @@ header, main, footer, section {
       const modal = document.getElementById('productDetailModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      bindHoverZoomViewer();
     }
 
     function updateModalQty(delta, maxStock) {
@@ -5376,6 +5577,9 @@ header, main, footer, section {
       document.getElementById('editProductId').value = productId || '';
       document.getElementById('prodRating').value = '4.8';
       document.getElementById('prodOriginalPrice').value = '';
+      if (document.getElementById('prodGalleryUrls')) document.getElementById('prodGalleryUrls').value = '';
+      if (document.getElementById('prodDimensions')) document.getElementById('prodDimensions').value = '';
+      if (document.getElementById('prodWeight')) document.getElementById('prodWeight').value = '';
       updateLiveImagePreview('');
 
       if (productId) {
@@ -5390,6 +5594,9 @@ header, main, footer, section {
         document.getElementById('prodStock').value = p.stock;
         document.getElementById('prodRating').value = p.rating || 4.8;
         document.getElementById('prodImageUrl').value = p.imageUrl || '';
+        if (document.getElementById('prodGalleryUrls')) document.getElementById('prodGalleryUrls').value = Array.isArray(p.gallery) ? p.gallery.join('\n') : '';
+        if (document.getElementById('prodDimensions')) document.getElementById('prodDimensions').value = p.dimensions || '';
+        if (document.getElementById('prodWeight')) document.getElementById('prodWeight').value = p.weight || '';
         document.getElementById('prodDescAr').value = p.descAr || '';
         document.getElementById('prodDescEn').value = p.descEn || '';
         updateLiveImagePreview(p.imageUrl || '');
@@ -5429,6 +5636,10 @@ header, main, footer, section {
       const stock = parseInt(document.getElementById('prodStock').value, 10) || 0;
       const rating = Math.min(5, Math.max(1, parseFloat(document.getElementById('prodRating').value) || 4.8));
       const imageUrl = document.getElementById('prodImageUrl').value.trim();
+      const rawGallery = (document.getElementById('prodGalleryUrls')?.value || '').trim();
+      const gallery = rawGallery ? rawGallery.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : [];
+      const dimensions = (document.getElementById('prodDimensions')?.value || '').trim();
+      const weight = (document.getElementById('prodWeight')?.value || '').trim();
 
       const rawDescAr = document.getElementById('prodDescAr').value.trim();
       const rawDescEn = document.getElementById('prodDescEn').value.trim();
@@ -5447,6 +5658,9 @@ header, main, footer, section {
             stock,
             rating,
             imageUrl,
+            gallery,
+            dimensions,
+            weight,
             descAr,
             descEn
           };
@@ -5471,6 +5685,9 @@ header, main, footer, section {
           stock,
           rating,
           imageUrl,
+          gallery,
+          dimensions,
+          weight,
           descAr,
           descEn,
           specsAr: ['ضمان رسمي لمدة عام', 'توصيل سريع لجميع المحافظات', 'جودة مضمونة 100%'],
