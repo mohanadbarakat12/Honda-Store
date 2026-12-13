@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Honda استور — Honda Store",
+  "short_name": "Honda استور",
+  "description": "Honda استور — متجر إلكتروني متكامل للإلكترونيات والألعاب والإكسسوارات في مصر",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111116",
+  "theme_color": "#111116",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "./icon-electronics-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-electronics-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-electronics-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
