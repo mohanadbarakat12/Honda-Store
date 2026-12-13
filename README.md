@@ -61,4 +61,4 @@ Honda-Store/
 ├── icon-electronics-192.png    # 192x192 PWA Icon
 ├── icon-electronics-512.png    # 512x512 Maskable PWA Icon
 ├── logo-full-electronics.png   # Full Brand Wordmark (PNG)
-└── logo-full-electronics.svg   # Full Brand Wordmark (SVG) 
+└── logo-full-electronics.svg   # Full Brand Wordmark (SVG)
