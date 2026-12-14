@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honda-store-pwa-v12-hover-zoom';
+const CACHE_NAME = 'honda-store-pwa-v13-inapp-notifications';
 const APP_SHELL = [
   './',
   './manifest.json',
@@ -26,6 +26,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('./');
+    })
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
   if (event.request.method !== 'GET') return;
@@ -33,7 +45,6 @@ self.addEventListener('fetch', (event) => {
   if (
     url.includes('firebaseio.com') ||
     url.includes('firebasedatabase.app') ||
-    url.includes('api.telegram.org') ||
     url.includes('api.emailjs.com')
   ) {
     event.respondWith(fetch(event.request));

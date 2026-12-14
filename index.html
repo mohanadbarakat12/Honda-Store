@@ -1048,18 +1048,19 @@ header, main, footer, section {
         </div>
       </div>
 
-      <!-- Cloud Database & Telegram Bot Integration Card -->
+      <!-- Cloud Database & In-App Notifications Integration Card -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-start gap-3.5">
           <div class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h3 id="integrationCardTitle" class="text-sm sm:text-base font-extrabold text-slate-900">حالة الربط السحابي وإشعارات تيليجرام</h3>
+              <h3 id="integrationCardTitle" class="text-sm sm:text-base font-extrabold text-slate-900">حالة الربط السحابي وإشعارات التطبيق</h3>
               <span id="adminFirebaseBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Firebase متصل</span>
+              <span id="adminNotifBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">الإشعارات غير مفعّلة</span>
             </div>
-            <p id="integrationCardSub" class="text-xs text-slate-500 mt-0.5">أي منتج تضيفه أو تعدله يُحفظ سحابيًا ويظهر لجميع العملاء فوراً، وتصلك رسالة على تيليجرام (@honda_store_eg_bot) عند كل طلب أو إلغاء.</p>
+            <p id="integrationCardSub" class="text-xs text-slate-500 mt-0.5">أي منتج تضيفه أو تعدله يُحفظ سحابيًا ويظهر لجميع العملاء فوراً، وتصلك إشعارات فورية من داخل التطبيق عند كل طلب جديد أو إلغاء.</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1069,9 +1070,9 @@ header, main, footer, section {
           <button id="adminSyncNowBtn" onclick="syncFromCloud(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50 hover:bg-indigo-50 text-xs font-bold text-slate-700 hover:text-indigo-600 transition cursor-pointer">
             تحديث البيانات الآن
           </button>
-          <button id="testTelegramBtn" onclick="sendTestTelegramNotification()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-            <span id="testTelegramBtnText">إرسال رسالة تجريبية</span>
+          <button id="enableAppNotifBtn" onclick="enableOrTestAppNotifications()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+            <span id="enableAppNotifBtnText">تفعيل إشعارات التطبيق</span>
           </button>
         </div>
       </div>
@@ -1664,7 +1665,7 @@ header, main, footer, section {
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 0. LIVE FIREBASE REALTIME DATABASE & TELEGRAM BOT CREDENTIALS
+    // 0. LIVE FIREBASE REALTIME DATABASE CREDENTIALS
     // =========================================================================
     const FIREBASE_CANDIDATE_URLS = [
       'https://onlinestore-793fb-default-rtdb.firebaseio.com',
@@ -1673,9 +1674,6 @@ header, main, footer, section {
     ];
     let activeFirebaseUrl = FIREBASE_CANDIDATE_URLS[0];
     let isCloudOnline = false;
-
-    const TELEGRAM_BOT_TOKEN = '9151231039:AAEg_85m2UdbT40AcmxyjFHl3Wx4RMDvjqE';
-    const TELEGRAM_CHAT_ID = '6673652050';
 
     // =========================================================================
     // 1. SAFE STORAGE WRAPPER (WORKS ON HTTPS, FILE:// AND ANDROID ZARCHIVER content://)
@@ -1840,14 +1838,17 @@ header, main, footer, section {
         cloudConnected: 'متصل بالسحابة',
         cloudOffline: 'وضع محلي',
         cloudSyncSuccess: 'تمت مزامنة المنتجات والطلبات مع السحابة!',
-        integrationTitle: 'حالة الربط السحابي وإشعارات تيليجرام',
-        integrationSub: 'أي منتج تضيفه أو تعدله يُحفظ سحابيًا ويظهر لجميع العملاء فوراً، وتصلك رسالة على تيليجرام (@honda_store_eg_bot) عند كل طلب أو إلغاء.',
+        integrationTitle: 'حالة الربط السحابي وإشعارات التطبيق',
+        integrationSub: 'أي منتج تضيفه أو تعدله يُحفظ سحابيًا ويظهر لجميع العملاء فوراً، وتصلك إشعارات فورية من داخل التطبيق عند كل طلب جديد أو إلغاء.',
         mergeNewBtn: 'مزامنة منتجات الألعاب',
         mergeNewSuccess: 'تمت إضافة ومزامنة منتجات الألعاب الجديدة بنجاح!',
         syncNowBtn: 'تحديث البيانات الآن',
-        testTgBtn: 'إرسال رسالة تجريبية',
-        tgTestSent: 'تم إرسال رسالة تجريبية بنجاح إلى حسابك على تيليجرام!',
-        tgTestFail: 'تعذر إرسال الرسالة. تأكد من الضغط على Start داخل بوت تيليجرام.',
+        enableNotifBtn: 'تفعيل إشعارات التطبيق',
+        testNotifBtn: 'تجربة إشعار فوري',
+        notifEnabledBadge: 'الإشعارات مفعّلة',
+        notifDisabledBadge: 'الإشعارات غير مفعّلة',
+        notifTestSent: 'تم إرسال إشعار تجريبي من داخل التطبيق بنجاح!',
+        notifDeniedMsg: 'تم رفض إذن الإشعارات من المتصفح. يمكنك تفعيلها من إعدادات الموقع.',
         thProduct: 'المنتج',
         thCategory: 'الفئة',
         thPrice: 'السعر والخصم',
@@ -2078,14 +2079,17 @@ header, main, footer, section {
         cloudConnected: 'Cloud Live',
         cloudOffline: 'Local Cache',
         cloudSyncSuccess: 'Synced products & orders with Firebase Cloud!',
-        integrationTitle: 'Cloud Database & Telegram Bot Integration',
-        integrationSub: 'Products you add/edit sync globally for all customers, and new or cancelled orders trigger instant Telegram alerts (@honda_store_eg_bot).',
+        integrationTitle: 'Cloud Database & In-App Notifications',
+        integrationSub: 'Products you add/edit sync globally for all customers, and new or cancelled orders trigger instant in-app & device notifications.',
         mergeNewBtn: 'Sync New Gaming Items',
         mergeNewSuccess: 'New gaming products synced to store & cloud!',
         syncNowBtn: 'Refresh Cloud Data',
-        testTgBtn: 'Send Test Telegram Alert',
-        tgTestSent: 'Test alert sent successfully to your Telegram!',
-        tgTestFail: 'Could not send Telegram alert. Make sure you pressed Start in your bot.',
+        enableNotifBtn: 'Enable App Notifications',
+        testNotifBtn: 'Send Test Notification',
+        notifEnabledBadge: 'Notifications Active',
+        notifDisabledBadge: 'Notifications Off',
+        notifTestSent: 'Test in-app notification sent successfully!',
+        notifDeniedMsg: 'Browser notifications are blocked. Please allow them in site settings.',
         thProduct: 'Product',
         thCategory: 'Category',
         thPrice: 'Price & Discount',
@@ -2780,16 +2784,6 @@ header, main, footer, section {
             ? 'دقيقة واحدة (60 ثانية)'
             : `${Math.round(durationSec / 60)} دقائق`;
 
-        sendTelegramBanNotification(
-          '🔐 تنبيه أمان: حظر مؤقت متصاعد لمحاولات دخول خاطئة — Honda استور',
-          [
-            `📧 البريد المستهدف: ${cleanEmail || 'غير محدد'}`,
-            `📱 بصمة الجهاز: ${getOrCreateDeviceId()}`,
-            `🔢 رقم المخالفة: #${priorLockouts + 1}`,
-            `⏳ مدة الحظر الحالية: ${durLabelAr}`,
-            `⚠️ السبب: تكرار إدخال كلمة المرور بشكل خاطئ`
-          ]
-        );
 
         return { locked: true, remainingAttempts: 0, durationSec, lockUntil };
       }
@@ -2950,7 +2944,7 @@ header, main, footer, section {
     }
 
     // =========================================================================
-    // 4B. FIREBASE REST API SYNC & TELEGRAM ORDER NOTIFICATIONS
+    // 4B. FIREBASE REST API SYNC & IN-APP / PWA NOTIFICATIONS
     // =========================================================================
     function updateCloudBadgeUI() {
       const dict = t();
@@ -3107,24 +3101,6 @@ header, main, footer, section {
       }
     }
 
-    async function sendTelegramBanNotification(actionText, detailsLines) {
-      const msg = [
-        actionText,
-        `━━━━━━━━━━━━━━━`,
-        ...detailsLines
-      ].join('\n');
-      try {
-        await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            text: msg
-          })
-        });
-      } catch (err) {}
-    }
-
     function normalizeCloudProduct(raw, fallbackKey) {
       if (!raw || typeof raw !== 'object') return null;
       return {
@@ -3211,6 +3187,28 @@ header, main, footer, section {
                 .map(([k, v]) => normalizeCloudOrder(v, k))
                 .filter(Boolean)
                 .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              if (hasCompletedInitialOrdersSync && isAdmin()) {
+                parsedOrders.forEach(ord => {
+                  if (!knownOrderIds.has(ord.id)) {
+                    pushAppNotification(
+                      state.lang === 'ar' ? `🛍️ طلب جديد (${ord.id})` : `🛍️ New Order (${ord.id})`,
+                      `${ord.customerName} — ${formatPrice(ord.total)}`,
+                      'success'
+                    );
+                  } else if (knownOrderStatuses[ord.id] && knownOrderStatuses[ord.id] !== 'Cancelled' && ord.status === 'Cancelled') {
+                    pushAppNotification(
+                      state.lang === 'ar' ? `❌ تم إلغاء طلب (${ord.id})` : `❌ Order Cancelled (${ord.id})`,
+                      `${ord.customerName} — ${formatPrice(ord.total)}`,
+                      'warning'
+                    );
+                  }
+                });
+              }
+              knownOrderIds = new Set(parsedOrders.map(o => o.id));
+              knownOrderStatuses = {};
+              parsedOrders.forEach(o => { knownOrderStatuses[o.id] = o.status; });
+              hasCompletedInitialOrdersSync = true;
+
               state.orders = parsedOrders;
               saveOrders();
             }
@@ -3281,107 +3279,107 @@ header, main, footer, section {
       }
     }
 
-    async function sendTelegramOrderNotification(order) {
-      const itemsLines = order.items.map((item, idx) => {
-        const itemName = item.nameAr || item.nameEn || 'منتج';
-        const lineTotal = Math.round(item.price * item.quantity).toLocaleString('en-US');
-        return `${idx + 1}. ${itemName} (×${item.quantity}) — ${lineTotal} ج.م`;
-      }).join('\n');
+    // =========================================================================
+    // =========================================================================
+    let knownOrderIds = new Set();
+    let knownOrderStatuses = {};
+    let hasCompletedInitialOrdersSync = false;
 
-      const paymentText = order.paymentCode === 'COD' ? 'الدفع عند الاستلام' : 'بطاقة بنكية / فيزا';
-      const discountLine = order.discount > 0 ? `\n🏷️ الخصم: -${Math.round(order.discount).toLocaleString('en-US')} ج.م` : '';
-      const shippingLine = order.shipping === 0 ? 'مجاني' : `${Math.round(order.shipping).toLocaleString('en-US')} ج.م`;
-
-      const messageText = [
-        `🛍️ طلب جديد من Honda استور!`,
-        `━━━━━━━━━━━━━━━`,
-        `🆔 رقم الطلب: ${order.id}`,
-        `👤 اسم العميل: ${order.customerName}`,
-        `📞 رقم الموبايل: ${order.customerPhone}`,
-        `📍 العنوان: ${order.shippingAddress}`,
-        `💳 طريقة الدفع: ${paymentText}`,
-        `━━━━━━━━━━━━━━━`,
-        `📦 المنتجات المطلوبة:`,
-        itemsLines,
-        `━━━━━━━━━━━━━━━`,
-        `🚚 الشحن: ${shippingLine}${discountLine}`,
-        `💰 الإجمالي النهائي: ${Math.round(order.total).toLocaleString('en-US')} ج.م`,
-        `🕒 الوقت: ${order.date}`
-      ].join('\n');
-
+    function playNotificationChime() {
       try {
-        const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            text: messageText
-          })
-        });
-        return res.ok;
-      } catch (err) {
-        return false;
-      }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
     }
 
-    async function sendTelegramCancellationNotification(order) {
-      const itemsLines = order.items.map((item, idx) => {
-        const itemName = item.nameAr || item.nameEn || 'منتج';
-        return `${idx + 1}. ${itemName} (×${item.quantity})`;
-      }).join('\n');
-
-      const messageText = [
-        `❌ تم إلغاء طلب من قِبل العميل — Honda استور`,
-        `━━━━━━━━━━━━━━━`,
-        `🆔 رقم الطلب الملغي: ${order.id}`,
-        `👤 اسم العميل: ${order.customerName}`,
-        `📞 رقم الموبايل: ${order.customerPhone}`,
-        `💰 قيمة الطلب الملغي: ${Math.round(order.total).toLocaleString('en-US')} ج.م`,
-        `━━━━━━━━━━━━━━━`,
-        `♻️ تم إرجاع الكميات للمخزون تلقائياً:`,
-        itemsLines
-      ].join('\n');
-
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            text: messageText
-          })
-        });
-        return res.ok;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    async function sendTestTelegramNotification() {
+    function updateAppNotifUI() {
       const dict = t();
-      const testMsg = [
-        `✅ رسالة تجريبية من Honda استور (Honda Store)`,
-        `━━━━━━━━━━━━━━━`,
-        `الربط مع بوت تيليجرام (@honda_store_eg_bot) وقاعدة بيانات Firebase يعمل بنجاح!`,
-        `ستصلك هنا تفاصيل كل طلب جديد أو طلب ملغي يقوم به العملاء فوراً.`
-      ].join('\n');
+      const badge = document.getElementById('adminNotifBadge');
+      const btnText = document.getElementById('enableAppNotifBtnText');
+      const supported = ('Notification' in window);
+      const granted = supported && Notification.permission === 'granted';
+
+      if (badge) {
+        if (granted) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700';
+          badge.textContent = dict.notifEnabledBadge;
+        } else {
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
+          badge.textContent = dict.notifDisabledBadge;
+        }
+      }
+      if (btnText) {
+        btnText.textContent = granted ? dict.testNotifBtn : dict.enableNotifBtn;
+      }
+    }
+
+    async function pushAppNotification(title, body, type = 'info') {
+      playNotificationChime();
+      showToast(`${title} — ${body}`, type === 'warning' ? 'warning' : 'success');
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const options = {
+          body,
+          icon: './icon-electronics-192.png',
+          badge: './icon-electronics-192.png',
+          dir: state.lang === 'ar' ? 'rtl' : 'ltr',
+          lang: state.lang,
+          vibrate: [150, 80, 150]
+        };
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            if (reg && reg.showNotification) {
+              await reg.showNotification(title, options);
+              return;
+            }
+          }
+          new Notification(title, options);
+        } catch (e) {}
+      }
+    }
+
+    async function enableOrTestAppNotifications() {
+      const dict = t();
+      if (!('Notification' in window)) {
+        await pushAppNotification('Honda استور', dict.notifTestSent, 'success');
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        await pushAppNotification('Honda استور', dict.notifTestSent, 'success');
+        updateAppNotifUI();
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        showToast(dict.notifDeniedMsg, 'warning');
+        updateAppNotifUI();
+        return;
+      }
 
       try {
-        const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            text: testMsg
-          })
-        });
-        if (res.ok) {
-          showToast(dict.tgTestSent, 'success');
+        const permission = await Notification.requestPermission();
+        updateAppNotifUI();
+        if (permission === 'granted') {
+          await pushAppNotification('Honda استور', dict.notifTestSent, 'success');
         } else {
-          showToast(dict.tgTestFail, 'warning');
+          showToast(dict.notifDeniedMsg, 'warning');
         }
-      } catch (err) {
-        showToast(dict.tgTestFail, 'warning');
+      } catch (e) {
+        showToast(dict.notifDeniedMsg, 'warning');
       }
     }
 
@@ -3493,7 +3491,7 @@ header, main, footer, section {
       document.getElementById('integrationCardSub').textContent = dict.integrationSub;
       document.getElementById('adminMergeNewBtn').textContent = dict.mergeNewBtn;
       document.getElementById('adminSyncNowBtn').textContent = dict.syncNowBtn;
-      document.getElementById('testTelegramBtnText').textContent = dict.testTgBtn;
+      updateAppNotifUI();
       updateCloudBadgeUI();
 
       const pTh = document.getElementById('adminProductsThead').children;
@@ -4528,16 +4526,6 @@ header, main, footer, section {
       if (matchedBan) {
         closeCheckoutModal();
         showToast(dict.bannedBlockedAlert(matchedBan.reason), 'warning');
-        sendTelegramBanNotification(
-          '🚫 محاولة طلب مرفوضة من عميل محظور — Honda استور',
-          [
-            `👤 الاسم المدخل: ${customerName}`,
-            `📧 الإيميل: ${customerEmail}`,
-            `📞 الموبايل: ${customerPhone}`,
-            `📱 الجهاز: ${currentDeviceId}`,
-            `⚠️ سبب الحظر السابق: ${matchedBan.reason || 'طلبات وهمية'}`
-          ]
-        );
         return;
       }
 
@@ -4598,7 +4586,7 @@ header, main, footer, section {
 
       cloudPutOrder(newOrder);
       modifiedProducts.forEach(prod => cloudPutProduct(prod));
-      sendTelegramOrderNotification(newOrder);
+      if (isAdmin()) pushAppNotification(state.lang === 'ar' ? `🛍️ طلب جديد (${newOrder.id})` : `🛍️ New Order (${newOrder.id})`, `${newOrder.customerName} — ${formatPrice(newOrder.total)}`, 'success');
       sendCustomerEmailNotification(newOrder, 'Pending');
 
       const payDisplay = paymentCode === 'COD' ? dict.cod : dict.cardPay;
@@ -5001,7 +4989,7 @@ header, main, footer, section {
         cancelledAt: order.cancelledAt
       });
       restoredProducts.forEach(prod => cloudPutProduct(prod));
-      sendTelegramCancellationNotification(order);
+      if (isAdmin()) pushAppNotification(state.lang === 'ar' ? `❌ تم إلغاء الطلب (${order.id})` : `❌ Order Cancelled (${order.id})`, `${order.customerName} — ${formatPrice(order.total)}`, 'warning');
 
       renderMyOrders();
       renderStorefront();
@@ -5133,6 +5121,7 @@ header, main, footer, section {
     // =========================================================================
     function renderAdminDashboard() {
       updateEmailJsAdminUI();
+      updateAppNotifUI();
       const dict = t();
       const totalRevenue = state.orders
         .filter(o => o.status !== 'Cancelled')
@@ -5436,16 +5425,6 @@ header, main, footer, section {
         }
       }
 
-      sendTelegramBanNotification(
-        '⛔ تم حظر عميل من Honda استور',
-        [
-          `👤 الاسم: ${banEntry.name}`,
-          `📧 الإيميل: ${banEntry.email || '—'}`,
-          `📞 الموبايل: ${banEntry.phone || '—'}`,
-          `📝 السبب: ${banEntry.reason}`,
-          `🕒 الوقت: ${banEntry.bannedAt}`
-        ]
-      );
 
       renderAdminDashboard();
       showToast(dict.toastCustomerBanned(banEntry.name), 'success');
@@ -5507,14 +5486,6 @@ header, main, footer, section {
       saveBannedCustomers();
       cloudDeleteBan(banId);
 
-      sendTelegramBanNotification(
-        '✅ تم فك الحظر عن عميل — Honda استور',
-        [
-          `👤 الاسم: ${target.name}`,
-          `📧 الإيميل: ${target.email || '—'}`,
-          `📞 الموبايل: ${target.phone || '—'}`
-        ]
-      );
 
       renderAdminDashboard();
       showToast(t().toastCustomerUnbanned(target.name), 'info');
