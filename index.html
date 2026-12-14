@@ -1064,9 +1064,6 @@ header, main, footer, section {
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button id="adminMergeNewBtn" onclick="mergeNewGamingProductsToCloud(true)" class="px-3.5 py-2 rounded-xl border border-indigo-200 hover:border-indigo-400 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-bold text-indigo-700 transition cursor-pointer">
-            إضافة منتجات الألعاب للسحابة
-          </button>
           <button id="adminSyncNowBtn" onclick="syncFromCloud(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50 hover:bg-indigo-50 text-xs font-bold text-slate-700 hover:text-indigo-600 transition cursor-pointer">
             تحديث البيانات الآن
           </button>
@@ -3383,6 +3380,92 @@ header, main, footer, section {
       }
     }
 
+
+    // =========================================================================
+    // 4D. REAL-TIME INSTANT ORDER STREAMING (FIREBASE SSE + FAST POLLING)
+    // =========================================================================
+    let ordersEventSource = null;
+    let isOrdersStreamInitialEvent = true;
+
+    async function syncOrdersOnly() {
+      if (!activeFirebaseUrl || !isCloudOnline) return;
+      try {
+        const ordersRes = await fetch(`${activeFirebaseUrl}/orders.json`);
+        if (!ordersRes.ok) return;
+        const remoteOrdersData = await ordersRes.json();
+        if (remoteOrdersData && typeof remoteOrdersData === 'object') {
+          const parsedOrders = Object.entries(remoteOrdersData)
+            .map(([k, v]) => normalizeCloudOrder(v, k))
+            .filter(Boolean)
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+          let changed = false;
+          if (hasCompletedInitialOrdersSync && isAdmin()) {
+            parsedOrders.forEach(ord => {
+              if (!knownOrderIds.has(ord.id)) {
+                changed = true;
+                pushAppNotification(
+                  state.lang === 'ar' ? `🛍️ طلب جديد (${ord.id})` : `🛍️ New Order (${ord.id})`,
+                  `${ord.customerName} — ${formatPrice(ord.total)}`,
+                  'success'
+                );
+              } else if (knownOrderStatuses[ord.id] && knownOrderStatuses[ord.id] !== 'Cancelled' && ord.status === 'Cancelled') {
+                changed = true;
+                pushAppNotification(
+                  state.lang === 'ar' ? `❌ تم إلغاء طلب (${ord.id})` : `❌ Order Cancelled (${ord.id})`,
+                  `${ord.customerName} — ${formatPrice(ord.total)}`,
+                  'warning'
+                );
+              }
+            });
+          }
+
+          if (parsedOrders.length !== state.orders.length) changed = true;
+          knownOrderIds = new Set(parsedOrders.map(o => o.id));
+          knownOrderStatuses = {};
+          parsedOrders.forEach(o => { knownOrderStatuses[o.id] = o.status; });
+          hasCompletedInitialOrdersSync = true;
+
+          state.orders = parsedOrders;
+          saveOrders();
+          if (changed) {
+            updateOrdersCountBadge();
+            if (state.activeView === 'orders') renderMyOrders();
+            if (state.activeView === 'admin') renderAdminDashboard();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function startRealtimeOrdersStream() {
+      if (!('EventSource' in window) || !activeFirebaseUrl) return;
+      if (ordersEventSource) {
+        try { ordersEventSource.close(); } catch (e) {}
+      }
+      isOrdersStreamInitialEvent = true;
+      try {
+        ordersEventSource = new EventSource(`${activeFirebaseUrl}/orders.json`);
+        const onStreamChange = () => {
+          if (isOrdersStreamInitialEvent) {
+            isOrdersStreamInitialEvent = false;
+            return;
+          }
+          syncOrdersOnly();
+        };
+        ordersEventSource.addEventListener('put', onStreamChange);
+        ordersEventSource.addEventListener('patch', onStreamChange);
+        ordersEventSource.onerror = () => {
+          if (ordersEventSource) {
+            try { ordersEventSource.close(); } catch (e) {}
+            ordersEventSource = null;
+          }
+          setTimeout(() => {
+            if (!document.hidden && isCloudOnline) startRealtimeOrdersStream();
+          }, 5000);
+        };
+      } catch (e) {}
+    }
+
     // =========================================================================
     // 5. BILINGUAL UI & DIRECTION (RTL / LTR) SWITCHER
     // =========================================================================
@@ -3489,7 +3572,6 @@ header, main, footer, section {
 
       document.getElementById('integrationCardTitle').textContent = dict.integrationTitle;
       document.getElementById('integrationCardSub').textContent = dict.integrationSub;
-      document.getElementById('adminMergeNewBtn').textContent = dict.mergeNewBtn;
       document.getElementById('adminSyncNowBtn').textContent = dict.syncNowBtn;
       updateAppNotifUI();
       updateCloudBadgeUI();
@@ -6131,7 +6213,12 @@ header, main, footer, section {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
-      syncFromCloud(false);
+      syncFromCloud(false).then(() => {
+        startRealtimeOrdersStream();
+      });
+      setInterval(() => {
+        if (!document.hidden && isAdmin()) syncOrdersOnly();
+      }, 5000);
       setInterval(() => {
         if (!document.hidden) syncFromCloud(false);
       }, 30000);

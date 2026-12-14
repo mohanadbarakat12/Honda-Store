@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honda-store-pwa-v13-inapp-notifications';
+const CACHE_NAME = 'honda-store-pwa-v14-realtime-notif';
 const APP_SHELL = [
   './',
   './manifest.json',
