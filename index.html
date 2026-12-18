@@ -907,25 +907,26 @@ header, main, footer, section {
             </div>
           </div>
 
-          <!-- Hero Featured Visual Showcase -->
+          <!-- Hero Featured Visual Showcase (Dynamic Monthly Best Seller) -->
           <div class="lg:col-span-5 flex justify-center">
-            <div class="w-full max-w-sm bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 shadow-xl">
-              <div class="flex items-center justify-between text-xs text-slate-300 mb-3">
-                <span id="heroFeaturedTag" class="font-bold text-indigo-300">الأكثر مبيعاً</span>
-                <span id="heroInStockTag" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">متوفر الآن</span>
+            <div id="heroFeaturedCard" onclick="" class="w-full max-w-sm bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl p-4 shadow-xl transition cursor-pointer">
+              <div class="flex items-center justify-between text-xs text-slate-300 mb-3 gap-2">
+                <span id="heroFeaturedTag" class="font-bold text-indigo-300">الأكثر مبيعاً هذا الشهر</span>
+                <span id="heroInStockTag" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0">متوفر الآن</span>
               </div>
-              <div class="bg-slate-900/60 rounded-xl overflow-hidden h-44 relative">
+              <div class="bg-slate-900/60 rounded-xl overflow-hidden h-44 relative flex items-center justify-center">
                 <img 
+                  id="heroFeaturedImg"
                   src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80" 
-                  alt="Wireless Noise-Canceling Headphones" 
+                  alt="Best Seller Product" 
                   class="w-full h-full object-cover"
                   onerror="this.style.display='none';"
                 />
               </div>
               <div class="mt-3.5 flex items-center justify-between gap-2">
-                <div>
-                  <h3 id="heroFeaturedName" class="font-bold text-white text-sm sm:text-base">سماعة رأس لاسلكية عازلة للضوضاء</h3>
-                  <p id="heroFeaturedSub" class="text-xs text-slate-300">عزل ضوضاء احترافي وبطارية 30 ساعة</p>
+                <div class="min-w-0">
+                  <h3 id="heroFeaturedName" class="font-bold text-white text-sm sm:text-base line-clamp-1">سماعة رأس لاسلكية عازلة للضوضاء</h3>
+                  <p id="heroFeaturedSub" class="text-xs text-slate-300 line-clamp-1">عزل ضوضاء احترافي وبطارية 30 ساعة</p>
                 </div>
                 <span id="heroFeaturedPrice" class="text-base sm:text-lg font-extrabold text-indigo-300 shrink-0">4,850 ج.م</span>
               </div>
@@ -3460,11 +3461,7 @@ header, main, footer, section {
       document.getElementById('heroSubtitleText').textContent = dict.heroSub;
       document.getElementById('heroShopBtnText').textContent = dict.heroShopBtn;
       document.getElementById('heroRegisterBtnText').textContent = dict.heroRegBtn;
-      document.getElementById('heroFeaturedTag').textContent = dict.heroFeaturedTag;
-      document.getElementById('heroInStockTag').textContent = dict.heroInStock;
-      document.getElementById('heroFeaturedName').textContent = dict.heroFeaturedName;
-      document.getElementById('heroFeaturedSub').textContent = dict.heroFeaturedSub;
-      document.getElementById('heroFeaturedPrice').textContent = formatPrice(4850);
+      renderHeroBestSeller();
 
       document.getElementById('sortByLabel').textContent = dict.sortBy;
       const sortSel = document.getElementById('sortSelect');
@@ -3914,7 +3911,101 @@ header, main, footer, section {
       }).join('');
     }
 
+    function getMonthlyBestSeller() {
+      if (!state.products || state.products.length === 0) return { product: null, count: 0 };
+
+      const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+      const salesCount = {};
+
+      (state.orders || []).forEach(order => {
+        if (!order || order.status === 'Cancelled') return;
+        const orderTime = Number(order.createdAt) || Date.parse(order.date) || 0;
+        if (orderTime && orderTime < thirtyDaysAgo) return;
+
+        (order.items || []).forEach(item => {
+          if (!item || !item.productId) return;
+          const qty = Math.max(1, Number(item.quantity) || 1);
+          salesCount[item.productId] = (salesCount[item.productId] || 0) + qty;
+        });
+      });
+
+      let bestProduct = null;
+      let maxSales = 0;
+
+      Object.entries(salesCount).forEach(([pid, count]) => {
+        const prod = state.products.find(p => p.id === pid);
+        if (prod && count > maxSales) {
+          maxSales = count;
+          bestProduct = prod;
+        }
+      });
+
+      if (!bestProduct) {
+        bestProduct = state.products.find(p => p.id === 'prod-2')
+          || [...state.products].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0))[0]
+          || state.products[0];
+      }
+
+      return { product: bestProduct, count: maxSales };
+    }
+
+    function renderHeroBestSeller() {
+      const { product, count } = getMonthlyBestSeller();
+      if (!product) return;
+
+      const dict = t();
+      const isAr = state.lang === 'ar';
+      const card = document.getElementById('heroFeaturedCard');
+      const tagEl = document.getElementById('heroFeaturedTag');
+      const stockEl = document.getElementById('heroInStockTag');
+      const imgEl = document.getElementById('heroFeaturedImg');
+      const nameEl = document.getElementById('heroFeaturedName');
+      const subEl = document.getElementById('heroFeaturedSub');
+      const priceEl = document.getElementById('heroFeaturedPrice');
+
+      if (card) {
+        card.setAttribute('onclick', `openProductDetail('${product.id}')`);
+      }
+
+      if (tagEl) {
+        if (count > 0) {
+          tagEl.textContent = isAr
+            ? `🔥 الأكثر طلباً هذا الشهر (${count} قطعة)`
+            : `🔥 Top Ordered This Month (${count} sold)`;
+        } else {
+          tagEl.textContent = isAr ? 'الأكثر مبيعاً هذا الشهر' : 'BEST SELLER THIS MONTH';
+        }
+      }
+
+      if (stockEl) {
+        const inStock = Number(product.stock) > 0;
+        stockEl.textContent = inStock ? dict.heroInStock : dict.outOfStock;
+        stockEl.className = inStock
+          ? 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0'
+          : 'px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold shrink-0';
+      }
+
+      if (imgEl) {
+        const url = (product.imageUrl || '').trim();
+        if (url) {
+          imgEl.src = url;
+          imgEl.alt = getProductName(product);
+          imgEl.style.display = 'block';
+          imgEl.className = url.startsWith('data:image/svg+xml')
+            ? 'w-full h-full object-contain p-2 bg-white'
+            : 'w-full h-full object-cover';
+        } else {
+          imgEl.style.display = 'none';
+        }
+      }
+
+      if (nameEl) nameEl.textContent = getProductName(product);
+      if (subEl) subEl.textContent = getProductDesc(product);
+      if (priceEl) priceEl.textContent = formatPrice(product.price);
+    }
+
     function renderStorefront() {
+      renderHeroBestSeller();
       renderCategoryPills();
       renderProductGrid();
     }
