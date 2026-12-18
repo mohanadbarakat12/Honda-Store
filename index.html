@@ -3367,11 +3367,20 @@ header, main, footer, section {
       } catch (e) {}
     }
 
-    function startRealtimeOrdersStream() {
-      if (!('EventSource' in window) || !activeFirebaseUrl) return;
+    function stopRealtimeOrdersStream() {
       if (ordersEventSource) {
         try { ordersEventSource.close(); } catch (e) {}
+        ordersEventSource = null;
       }
+    }
+
+    function startRealtimeOrdersStream() {
+      if (!isAdmin()) {
+        stopRealtimeOrdersStream();
+        return;
+      }
+      if (!('EventSource' in window) || !activeFirebaseUrl) return;
+      stopRealtimeOrdersStream();
       isOrdersStreamInitialEvent = true;
       try {
         ordersEventSource = new EventSource(`${activeFirebaseUrl}/orders.json`);
@@ -3385,12 +3394,9 @@ header, main, footer, section {
         ordersEventSource.addEventListener('put', onStreamChange);
         ordersEventSource.addEventListener('patch', onStreamChange);
         ordersEventSource.onerror = () => {
-          if (ordersEventSource) {
-            try { ordersEventSource.close(); } catch (e) {}
-            ordersEventSource = null;
-          }
+          stopRealtimeOrdersStream();
           setTimeout(() => {
-            if (!document.hidden && isCloudOnline) startRealtimeOrdersStream();
+            if (!document.hidden && isCloudOnline && isAdmin()) startRealtimeOrdersStream();
           }, 5000);
         };
       } catch (e) {}
@@ -4973,6 +4979,7 @@ header, main, footer, section {
         if ('Notification' in window && Notification.permission === 'default') {
           try { Notification.requestPermission().catch(() => {}); } catch (err) {}
         }
+        startRealtimeOrdersStream();
         showToast(dict.toastWelcomeAdmin(displayName), 'success');
         switchView('admin');
       } else {
@@ -4987,6 +4994,7 @@ header, main, footer, section {
     }
 
     function logoutUser() {
+      stopRealtimeOrdersStream();
       state.user = null;
       pendingCheckoutAfterAuth = false;
       saveUser();
@@ -6239,7 +6247,7 @@ header, main, footer, section {
       }
 
       syncFromCloud(false).then(() => {
-        startRealtimeOrdersStream();
+        if (isAdmin()) startRealtimeOrdersStream();
       });
       setInterval(() => {
         if (!document.hidden && isAdmin()) syncOrdersOnly();
