@@ -3848,7 +3848,7 @@ header, main, footer, section {
               ${outOfStock 
                 ? `<span class="absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shadow-xs">${dict.outOfStock}</span>`
                 : hasDiscount
-                  ? `<span class="absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold shadow-xs" dir="ltr">${escapeHTML(badgeText)}</span>`
+                  ? `<span class="absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold shadow-xs"><span dir="ltr">${escapeHTML(badgeText)}</span></span>`
                   : lowStock 
                     ? `<span class="absolute top-3 end-3 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold shadow-xs">${dict.onlyLeft(product.stock)}</span>`
                     : ''

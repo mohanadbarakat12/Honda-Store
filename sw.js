@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honda-store-pwa-v16-dynamic-bestseller';
+const CACHE_NAME = 'honda-store-pwa-v17-badge-fix';
 const APP_SHELL = [
   './',
   './manifest.json',
